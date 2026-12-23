@@ -1,0 +1,4 @@
+#!/bin/sh
+# Стартер: работи и през символна връзка от ~/.local/bin
+DIR="$(dirname "$(readlink -f "$0")")/.."
+exec env PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -m ag03ctl "$@"

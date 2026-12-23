@@ -1,0 +1,56 @@
+# Сглобяване на AppImage (x86_64). Пуска се през ../build-electron.sh, който задава
+# версията от ag03ctl/__init__.py и копира готовия файл в ../dist/.
+appId: io.github.ag03ctl
+productName: AG03 контролер
+artifactName: AG03_Controller-${version}-x86_64.${ext}
+directories:
+  output: out
+  buildResources: build
+asar: true
+# Командите на ag03ctl (show, preset, …) през AppImage-а: shell скрипт пред Electron
+afterPack: build/after-pack.cjs
+files:
+  - package.json
+  - src/**/*
+  - build/icons/**
+  - "!test/**"
+  - "!src/renderer/selftest.js"
+  - "!out/**"
+# Python частта: пакетът ag03ctl в resources/py (без __pycache__ и без стария GTK интерфейс)
+extraResources:
+  - from: ../ag03ctl
+    to: py/ag03ctl
+    filter:
+      - "**/*"
+      - "!**/__pycache__"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+      - "!gui.py"
+  - from: ../LICENSE
+    to: LICENSE.ag03ctl
+  - from: ../NOTICE.md
+    to: NOTICE.ag03ctl.md
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+  executableName: ag03ctl
+  # Без принудително --no-sandbox: AppRun го добавя сам само ако системата няма user namespaces.
+  executableArgs: []
+  syncDesktopName: true
+  icon: build/icons
+  category: AudioVideo;Audio;Mixer
+  synopsis: "Controller for the Yamaha AG03/AG06 (1st generation)"
+  description: "DSP settings for the Yamaha AG03/AG06 (1st generation): compressor, equalizer, HPF, effect."
+  desktop:
+    entry:
+      Name: "AG03 Controller"
+      Name[bg]: "AG03 контролер"
+      Comment: "DSP settings for the Yamaha AG03/AG06 (1st gen)"
+      Comment[bg]: "DSP настройки на Yamaha AG03/AG06: компресор, еквалайзер, HPF, ефект"
+      Actions: "Demo;"
+    desktopActions:
+      Demo:
+        Name: "Demo mode (no mixer)"
+        Name[bg]: "Демо режим (без миксер)"
+        Exec: "AppRun --demo"

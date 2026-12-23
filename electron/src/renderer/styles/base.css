@@ -1,0 +1,49 @@
+/* Основа: нулиране, шрифт, фокус и механиката на общите елементи (без вида на макета).
+   Видът по макета v8 е в app.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 13px/1.25 'Roboto Condensed', 'Liberation Sans Narrow', 'Nimbus Sans Narrow', 'Arial Narrow', sans-serif;
+  color: #333; background: #cfcfcf; overflow: auto;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: default; }
+:focus-visible { outline: 2px solid #2b8fd6; outline-offset: 2px; }
+h1, h2, p { margin: 0; font: inherit; }
+.icon { display: block; flex: none; }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Плъзгач: пистата се запълва до --p (задава се от controls.js) */
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; --p: 0%; }
+.slider:disabled { opacity: .4; cursor: default; }
+
+/* Нивомер: неподвижна скала и „капак“, който се свива с transform */
+.meter { display: flex; flex-direction: column; }
+.meter__body { position: relative; display: flex; flex: 1; min-height: 0; }
+.meter__track { position: relative; overflow: hidden; }
+.meter__fill, .meter__cover { position: absolute; inset: 0; }
+.meter__cover { transform-origin: top; will-change: transform; }
+.meter--horizontal .meter__cover { transform-origin: right; }
+.meter--gr .meter__cover { transform-origin: bottom; }
+.meter__peak { display: none; }
+.meter__scale { position: absolute; top: 0; bottom: 0; }
+.meter__tick { position: absolute; left: 0; transform: translateY(50%); white-space: nowrap; }
+
+/* Графики: SVG + бутони за влачене */
+.graph { position: relative; touch-action: none; user-select: none; flex: none; }
+.graph__svg { display: block; }
+.graph-node { position: absolute; touch-action: none; cursor: grab; padding: 0; }
+.graph-node:active { cursor: grabbing; }
+
+/* Копче */
+.knob__dial { touch-action: none; cursor: ns-resize; }
+.knob__svg { display: block; }
+
+/* Изскачащи менюта, диалози, известия */
+.popover { position: absolute; z-index: 20; display: flex; flex-direction: column; }
+.dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }

@@ -1,0 +1,21 @@
+{
+  "name": "ag03ctl",
+  "productName": "AG03 контролер",
+  "version": "0.3.0",
+  "description": "Контролер за Yamaha AG03/AG06 (1-во поколение): Electron интерфейс",
+  "license": "GPL-3.0-or-later",
+  "author": "ag03ctl",
+  "private": true,
+  "type": "module",
+  "main": "src/main/main.js",
+  "desktopName": "io.github.ag03ctl.desktop",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
