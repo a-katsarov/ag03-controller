@@ -77,8 +77,10 @@ def parse_status(data: bytes) -> Status | None:
     words = [int.from_bytes(data[2 + 2 * i:4 + 2 * i], "little") for i in range(count)]
     tail = data[2 + 2 * count:]
     bits = tail[1]
+    # Бит 7 е вдигнат, когато мониторът звучи, и е 0, когато MONITOR MUTE е натиснат
+    # (проверено на AG03 MK1, фърмуер V1.10).
     st = Status(raw_bits=bits, tail=bytes(tail), byte1=data[1],
-                to_pc=(bits >> 5) & 3, monitor_mute=bool(bits >> 7 & 1))
+                to_pc=(bits >> 5) & 3, monitor_mute=not bits >> 7 & 1)
     for name, w in zip(METER_NAMES, words):
         if name.endswith("_comp"):
             # линейно усилване на компресора, 4096 (Q3.12) = 0 dB; включва и „make-up“ усилването

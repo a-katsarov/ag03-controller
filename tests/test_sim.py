@@ -131,11 +131,13 @@ class SimDeviceTest(unittest.TestCase):
         self.dev.set_panel(to_pc=1, monitor_mute=True)
         st = self.dev.read_status()
         self.assertEqual((st.to_pc, st.monitor_mute), (1, True))
+        self.assertEqual(st.raw_bits & 0x80, 0)   # на миксера бит 7 е 0 при натиснат MUTE
         self.dev.set_panel(to_pc=2)
         st = self.dev.read_status()
         self.assertEqual((st.to_pc, st.monitor_mute), (2, True))
         self.dev.set_panel(monitor_mute=False)
         self.assertEqual(model.read_state(self.dev)["panel"], {"to_pc": 2, "monitor_mute": False})
+        self.assertEqual(self.dev.read_status().raw_bits & 0x80, 0x80)
         with self.assertRaises(ValueError):
             self.dev.set_panel(to_pc=4)
 

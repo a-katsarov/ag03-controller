@@ -299,7 +299,7 @@ GTK интерфейсът показва GR до 20 dB.
 ```
 
 ```json
-{"id": 1, "ok": true, "protocol": 1, "app": "ag03ctl", "version": "0.3.1", "demo": true,
+{"id": 1, "ok": true, "protocol": 1, "app": "ag03ctl", "version": "0.3.2", "demo": true,
  "lang": "bg", "langs": ["en", "bg"], "connected": false, "device": null,
  "settings": {"pc_meters": false}, "tables": {"fs": 48000, "bands": ["Low", "MidLow", "MidHigh", "High"]}}
 ```
@@ -806,7 +806,7 @@ GTK интерфейсът показва усилването на компре
 
 ```text
 > {"id":1,"cmd":"hello","lang":"en"}
-< {"id":1,"ok":true,"protocol":1,"app":"ag03ctl","version":"0.3.1","demo":true,"lang":"en","langs":["en","bg"],"connected":false,"device":null,"settings":{"pc_meters":false},"tables":{…}}
+< {"id":1,"ok":true,"protocol":1,"app":"ag03ctl","version":"0.3.2","demo":true,"lang":"en","langs":["en","bg"],"connected":false,"device":null,"settings":{"pc_meters":false},"tables":{…}}
 < {"event":"connected","model":"AG03","firmware":"V1.10","demo":true,"seq":1,"state":{…}}
 > {"id":2,"cmd":"set","path":"ch1.eq.MidHigh.freq","value":1234}
 < {"event":"state","cause":"set","seq":2,"state":{…}}

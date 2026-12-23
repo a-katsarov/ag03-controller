@@ -1,11 +1,12 @@
 // Главният процес: прозорец, сигурност, Python частта (ag03ctl serve) и режим за снимки.
 
-import { app, BrowserWindow, ipcMain, Menu, protocol, screen, session } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, screen, session, shell } from 'electron';
 import { promises as fs, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ALLOWED, Backend } from './backend.js';
+import { LEGAL_MAX_BYTES, legalFiles, legalTextPath, linkUrl } from './legal.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..', '..');            // electron/ (или app.asar)
@@ -15,6 +16,11 @@ const ICON = path.join(APP_ROOT, 'build', 'icons', '512x512.png');
 
 // Пакетирано: ag03ctl е копиран в resources/py; при разработка е в корена на проекта.
 const PY_ROOT = app.isPackaged ? path.join(process.resourcesPath, 'py') : path.resolve(APP_ROOT, '..');
+// Лицензите за „За програмата“ (виж legal.js); снимката about-missing ги търси другаде.
+const LEGAL = legalFiles({
+  packaged: app.isPackaged, resourcesPath: process.resourcesPath, execPath: process.execPath, appRoot: APP_ROOT,
+});
+let legal = LEGAL;
 
 const argv = process.argv.slice(1);
 const flag = (name) => argv.includes(name);
@@ -160,6 +166,17 @@ async function startBackend(opts) {
 // ---------------------------------------------------------------------------
 const shotWaiters = new Map();
 
+/** Текстът на лиценз (app.read-legal); липсващ файл е отговор с грешка, не срив. */
+async function readLegal(file) {
+  try {
+    const st = await fs.stat(file);
+    if (!st.isFile() || st.size > LEGAL_MAX_BYTES) throw new Error('not a licence file');
+    return { ok: true, file, text: await fs.readFile(file, 'utf8') };
+  } catch (e) {
+    return { ok: false, code: 'app_legal_missing', file, error: `${file}: ${e.code || e.message}` };
+  }
+}
+
 async function appCommand(cmd, args) {
   switch (cmd) {
     case 'app.status':
@@ -184,6 +201,33 @@ async function appCommand(cmd, args) {
         } catch { /* остават старите надписи */ }
       }
       return { ok: true, lang, pref: settings.lang, hello };
+    }
+
+    // „За програмата“: само фиксирани идентификатори, никога адрес или път от интерфейса
+    case 'app.open-link': {
+      const url = linkUrl(args?.id);
+      if (!url) return { ok: false, code: 'app_bad_request', error: 'unknown link' };
+      try {
+        await shell.openExternal(url);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: 'app_open_failed', error: e.message };
+      }
+    }
+    case 'app.read-legal': {
+      const file = legalTextPath(args?.id, legal);
+      if (!file) return { ok: false, code: 'app_bad_request', error: 'unknown licence text' };
+      return readLegal(file);
+    }
+    case 'app.open-chromium-licenses': {
+      const file = legal.chromium;
+      try {
+        await fs.access(file);
+      } catch (e) {
+        return { ok: false, code: 'app_legal_missing', file, error: `${file}: ${e.code || e.message}` };
+      }
+      const problem = await shell.openPath(file);
+      return problem ? { ok: false, code: 'app_open_failed', error: problem } : { ok: true };
     }
 
     case 'app.restart':
@@ -266,12 +310,16 @@ function createWindow() {
   return win;
 }
 
+// Файлове извън src/renderer под фиксирани имена: иконата на програмата за „За програмата“.
+const UI_ASSETS = { '/app-icon.png': ICON };
+
 async function serveApp(req) {
   const url = new URL(req.url);
   if (url.host !== 'ui') return new Response('', { status: 404 });
   const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
-  const file = path.normalize(path.join(RENDERER, rel));
-  if (!file.startsWith(RENDERER + path.sep)) return new Response('', { status: 403 });
+  const asset = Object.hasOwn(UI_ASSETS, rel) ? UI_ASSETS[rel] : null;
+  const file = asset || path.normalize(path.join(RENDERER, rel));
+  if (!asset && !file.startsWith(RENDERER + path.sep)) return new Response('', { status: 403 });
   try {
     const body = await fs.readFile(file);
     return new Response(body, {
@@ -293,12 +341,17 @@ const SHOT_BACKEND = {
   waiting: { demo: false },                                // без миксер: екранът „Търся AG03…“
   error: { demo: false, python: '/nonexistent/python3' },  // липсва python3
 };
+// about-missing: файловете с лицензите липсват (бележката вместо текста)
+const SHOT_LEGAL = {
+  'about-missing': legalFiles({ packaged: true, resourcesPath: '/nonexistent/resources', execPath: '/nonexistent/ag03ctl', appRoot: APP_ROOT }),
+};
 
 async function runShots() {
   for (const sc of SHOT_STATES) {
     const [name, lang] = sc.split('@');
     shotLang = lang === 'bg' || lang === 'en' ? lang : null;
     const opts = SHOT_BACKEND[name] || { demo: true };
+    legal = SHOT_LEGAL[name] || LEGAL;
     const ready = new Promise((resolve) => {
       shotWaiters.set(sc, resolve);
       setTimeout(() => resolve({ timeout: true }), 20000);

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/ag03-controller-icon.png" width="128" height="128" alt="The AG03 Controller icon: three faders">
+  <img src="docs/images/ag03-controller-icon.png" width="128" height="128" alt="The AG03 Controller icon: a small mixer with an equalizer screen, a knob and a fader">
 </p>
 
 <h1 align="center">AG03 Controller</h1>
@@ -39,8 +39,8 @@ has.
   level and dry/wet, with the decay curve.
 - **AMP SIM** on CH2, the guitar input: on/off, the voice (Clean, Crunch, Drive and the factory voice), HIGH/LOW
   input sensitivity and all seven knobs: gain, bass, middle, treble, presence, master and output.
-- **1-TOUCH DSP** buttons (COMP/EQ, EFFECT), the same as on the mixer's panel, and the positions of the mechanical
-  TO PC and MONITOR MUTE switches, shown live.
+- **1-TOUCH DSP** buttons (COMP/EQ on CH1, EFFECT on both channels), the same as on the mixer's panel, and the
+  positions of the mechanical TO PC and MONITOR MUTE switches, shown live.
 - **Level meters**: inputs, outputs, effect and master.
 - **Computer audio** through PipeWire: playback and recording volume and mute of the AG03, with a stop at 100 %.
 - **Presets**: save, load and delete. On the first connection the mixer's own settings are saved as

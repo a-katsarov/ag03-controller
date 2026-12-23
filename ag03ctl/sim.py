@@ -412,7 +412,7 @@ class SimDevice(Device):
             if self._switch_on(name):
                 bits |= 1 << bit
         bits |= (self._to_pc & 3) << 5
-        if self._monitor_mute:
+        if not self._monitor_mute:   # като на миксера: бит 7 = мониторът звучи
             bits |= 0x80
         return bits
 

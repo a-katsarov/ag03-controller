@@ -116,16 +116,6 @@ export function confirmDialog({ title, text, confirmLabel, danger = false }) {
   });
 }
 
-/** Информационен прозорец (За програмата). */
-export function infoDialog({ title, body }) {
-  const close = h('button', { type: 'button', class: 'btn btn--primary' }, t('common.close'));
-  const dlg = dialogShell(title, body, [close]);
-  close.addEventListener('click', () => dlg.close());
-  dlg.showModal();
-  close.focus();
-  return dlg;
-}
-
 // ---------------------------------------------------------------------------
 // Известия
 // ---------------------------------------------------------------------------

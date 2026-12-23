@@ -131,6 +131,13 @@ export const quitApp = () => api.request('app.quit');
 export const shotReady = (scenario) => api.request('app.shot-ready', { scenario });
 /** Езикът: 'system' | 'en' | 'bg'; отговорът носи новите таблици. */
 export const setLang = (lang) => api.request('app.set-lang', { lang });
+// „За програмата“: само фиксирани идентификатори; адресите и пътищата са в src/main/legal.js.
+/** В браузъра: 'project' | 'issues' | 'gpl'. */
+export const openLink = (id) => request('app.open-link', { id });
+/** Текст на лиценз: 'license' | 'notice' | 'electron'; {ok, file, text} или {ok: false, code, file}. */
+export const readLegal = (id) => api.request('app.read-legal', { id });
+/** LICENSES.chromium.html в браузъра по подразбиране. */
+export const openChromiumLicenses = () => request('app.open-chromium-licenses');
 
 /** {connected, seq, state}. */
 export async function getState() {

@@ -7,7 +7,8 @@ import { loadLocale, t } from './i18n.js';
 import { h } from './dom.js';
 import { Controls } from './ui/controls.js';
 import { MeterLoop } from './ui/meter.js';
-import { toast, promptDialog, confirmDialog, infoDialog, closePopovers } from './ui/overlays.js';
+import { toast, promptDialog, confirmDialog, closePopovers } from './ui/overlays.js';
+import { aboutDialog } from './ui/about.js';
 import * as P from './panels.js';
 import * as S from './screens.js';
 
@@ -255,14 +256,8 @@ ctx.act = {
   },
 
   about() {
-    infoDialog({
-      title: t('about.title'),
-      body: h('div', { class: 'about' },
-        h('p', {}, t('about.text')),
-        h('p', {}, t('about.version', { version: ctx.version })),
-        ctx.conn.model ? h('p', {}, t('about.device', { model: ctx.conn.model, firmware: ctx.conn.firmware || '' })) : null,
-        h('p', { class: 'hint' }, t('about.license'))),
-    });
+    closePopovers();
+    return aboutDialog({ version: ctx.version, model: ctx.conn.model, firmware: ctx.conn.firmware });
   },
 
   quit() { proto.quitApp(); },
@@ -491,7 +486,62 @@ const SHOT_ACTIONS = {
     await ensureSamplePreset();
     ctx.act.presetDelete(ctx.presets.list.find((p) => !p.original) || ctx.presets.list[0]);
   },
-  about: () => ctx.act.about(),
+  about: () => { ctx.act.about(); },
+  // Подизгледите на „За програмата“ (текстовете се четат от файловете на програмата)
+  'about-license': async () => { await ctx.act.about().open('license'); },
+  'about-notices': async () => { await ctx.act.about().open('notices'); },
+  // Главният процес търси лицензите в несъществуваща папка: бележка вместо текст
+  'about-missing': async () => { await ctx.act.about().open('notices'); },
+  // Клавиатура: къде е фокусът при отваряне, в подизглед и след „Назад“ (бутона и Alt+←)
+  'about-keys': async () => {
+    const a = ctx.act.about();
+    const at = () => document.activeElement?.textContent.trim() || document.activeElement?.tagName;
+    const r = { open: at() };
+    await a.open('license');
+    r.license = at();
+    r.licenseScrollFocusable = document.querySelector('.about__scroll')?.tabIndex === 0;
+    document.querySelector('.about__back').click();
+    r.afterBack = at();
+    await a.open('notices');
+    r.notices = at();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true }));
+    r.afterAltLeft = at();
+    r.mainVisible = !document.querySelector('.about__main').hidden;
+    console.log(`ABOUTKEYS ${JSON.stringify(r)}`);
+  },
+  // Точките на EQ: смяната на усилването на една лента не мърда другите точки (в пиксели)
+  'eq-stable': async () => {
+    await SHOT_ACTIONS.overlap();
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const round = (v) => Math.round(v * 1000) / 1000;
+    const pos = () => {
+      const o = {};
+      document.querySelectorAll('.ch').forEach((chEl, i) => chEl.querySelectorAll('.graph--eq .graph-node').forEach((n) => {
+        const b = n.getBoundingClientRect();
+        o[`ch${i + 1}.${n.dataset.band}`] = [b.left + b.width / 2, b.top + b.height / 2];
+      }));
+      return o;
+    };
+    const cases = [];
+    for (const ch of ['ch1', 'ch2']) {
+      for (const band of ['Low', 'MidLow', 'MidHigh', 'High']) {
+        const key = `${ch}.${band}`;
+        const path = `${ch}.eq.bands.${band}.gain`;
+        const g0 = ctx.store.get(path);
+        const before = pos();
+        ctx.store.edit(path, ctx.scales.eqGain.snap(g0 <= 0 ? g0 + 6 : g0 - 6), true);
+        await wait(700);
+        const after = pos();
+        const move = (k) => Math.hypot(after[k][0] - before[k][0], after[k][1] - before[k][1]);
+        const others = Object.keys(before).filter((k) => k !== key).map(move);
+        cases.push({ band: key, gain: [g0, ctx.store.get(path)], own: round(move(key)), othersMax: round(Math.max(...others)) });
+        ctx.store.edit(path, g0, true);
+        await wait(700);
+      }
+    }
+    const ok = cases.every((c) => c.othersMax < 0.01 && c.own > 1);
+    console.log(`EQSTABLE ${JSON.stringify({ ok, cases })}`);
+  },
   // Застъпващи се ленти (случаят от снимката на собственика) и включени компресори
   overlap: async () => {
     const e = (p, v) => ctx.store.edit(p, v, true);
@@ -601,16 +651,21 @@ function checkAmpLayout() {
 }
 
 /**
- * За проверка: колко пиксела са центровете на точките на EQ и живата точка на компресора
- * от нарисуваната крива при своето x (линейно между върховете на линията).
+ * За проверка: колко пиксела са центровете на точките на EQ (от собствената крива на лентата
+ * си, а при shelf – от пунктира към платото) и живата точка на компресора (от неговата крива)
+ * при своето x, линейно между върховете.
  */
 function measureOnCurve() {
-  const pts = (d) => (d || '').replace(/^M/, '').split(' L').map((p) => p.split(',').map(Number));
+  // Пътят може да е от няколко части (M … L … M … L …): събират се в една линия по x.
+  const pts = (d) => (d || '').replace(/M/g, 'L').replace(/^L/, '').split(' L').map((p) => p.split(',').map(Number));
+  // Chromium подрежда в 1/64 px, затова центърът на точка може да е до ~0,02 px пред първия
+  // връх на линията (пунктирът на shelf започва точно при точката); 0,05 px допуск по x.
+  const EDGE = 0.05;
   const yAt = (line, x) => {
     for (let i = 0; i < line.length - 1; i++) {
       const [x0, y0] = line[i];
       const [x1, y1] = line[i + 1];
-      if (x >= x0 - 1e-6 && x <= x1 + 1e-6) return x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+      if (x >= x0 - EDGE && x <= x1 + EDGE) return x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
     }
     return NaN;
   };
@@ -619,9 +674,13 @@ function measureOnCurve() {
   document.querySelectorAll('.ch').forEach((chEl, i) => {
     const res = { eq: {}, dot: null };
     const eq = chEl.querySelector('.graph--eq');
-    const line = pts(eq.querySelector('.eq__curve').getAttribute('d'));
     const box = eq.getBoundingClientRect();
     eq.querySelectorAll('.graph-node').forEach((n) => {
+      // Shelf: точката е на нивото на платото (пунктира), иначе върху собствената крива
+      const guide = eq.querySelector(`.eq__shelf-guide[data-band="${n.dataset.band}"]`)?.getAttribute('d');
+      // Равна лента (напр. Peak с 0 dB) няма собствена крива: точката е върху линията за 0 dB
+      const own = eq.querySelector(`.eq__band-curve[data-band="${n.dataset.band}"]`).getAttribute('d');
+      const line = pts(guide || own || 'M28,56 L430,56');
       const r = n.getBoundingClientRect();
       const x = r.left + r.width / 2 - box.left;
       const y = r.top + r.height / 2 - box.top;

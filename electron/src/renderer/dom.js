@@ -66,6 +66,9 @@ export const ICONS = {
   power: 'M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0',
   speakerOn: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   speakerOff: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6',
+  chevronRight: 'M9 6l6 6-6 6',
+  back: 'M15 6l-6 6 6 6',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',
 };
 
 export function icon(name, size = 16) {

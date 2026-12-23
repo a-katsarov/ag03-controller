@@ -4,7 +4,11 @@
 // а точките за влачене са HTML бутони, позиционирани в пиксели: фокусират се и имат
 // aria-label. Кривата е по точните филтри от сървъра (../curves.js).
 //
-// EQ: точките стоят върху общата крива (HPF + всички ленти) при своята честота.
+// EQ: всяка точка зависи само от своята лента, затова не мърда, когато се влачи друга;
+//     зелената линия е общата крива, а тънките в цвета на лентите – собствените им криви.
+//     Peak и HPF: точката е върху собствената крива (при Peak това е и самото усилване).
+//     Shelf: точката е на своята честота и на нивото на усилването (платото), а пунктир я
+//     свързва с платото; така влаченето е 1:1 и точката не се плъзга настрани.
 //     Влачене ↔ честота, ↕ усилване (HPF – само честота): прилага се изминатото от
 //     показалеца (dB и логаритмична честота), затова точката не „скача“ при хващане.
 //     Колелцето над точка сменя Q; клавиши: ←/→ честота, ↑/↓ усилване, PageUp/PageDown – Q.
@@ -14,7 +18,7 @@
 import { h, s, setAttr } from '../dom.js';
 import { t } from '../i18n.js';
 import { compCurve } from '../dsp.js';
-import { channelFilters, response, responseAt, single } from '../curves.js';
+import { FREQ_POINTS, channelFilters, filterDb, response } from '../curves.js';
 import { wheelStepper } from './controls.js';
 import { MINUS } from '../format.js';
 
@@ -71,6 +75,8 @@ const EQ_DB = 20;
 const BANDS = ['Low', 'MidLow', 'MidHigh', 'High'];
 const PX_PER_DECADE = 402 / 3;
 const PX_PER_DB = 50 / 20;
+/** Под толкова dB собствената крива на лента се смята за равна и не се рисува. */
+const FLAT_DB = 0.1;
 /** Една и съща граница за кривата и за точките върху нея. */
 const curveDb = (db) => clamp(db, -EQ_DB - 1, EQ_DB + 1);
 
@@ -84,13 +90,18 @@ export function eqGraph({ ch, store, scales, fs, eqActive, selected, select }) {
     .concat([10, -10].map((d) => `M28,${EY(d).toFixed(1)} H430`)).join(' ');
   const fill = s('path', { class: 'eq__fill' });
   const curve = s('path', { class: 'eq__curve' });
-  const bandCurve = s('path', { class: 'eq__band-curve' });
+  // Собствената крива на всяка лента (и на HPF): точката на лентата стои върху нея.
+  const ownCurves = Object.fromEntries(['H', ...BANDS].map((key) => [key,
+    s('path', { class: 'eq__band-curve', stroke: BAND_COLORS[key], 'data-band': key })]));
+  // Пунктир от точката на shelf лента до платото ѝ (краят на графиката откъм платото).
+  const guides = Object.fromEntries(['Low', 'High'].map((key) => [key,
+    s('path', { class: 'eq__shelf-guide', stroke: BAND_COLORS[key], 'data-band': key })]));
   const svg = s('svg', { class: 'graph__svg', width: EQ_W, height: EQ_H, viewBox: `0 0 ${EQ_W} ${EQ_H}`, 'aria-hidden': 'true' },
     s('rect', { class: 'graph__plot', x: 28, y: 6, width: 402, height: 100 }),
     s('path', { class: 'graph__grid', d: grid }),
     fill,
     s('path', { class: 'graph__zero', d: 'M28,56 H430' }),
-    bandCurve, curve,
+    ...Object.values(ownCurves), ...Object.values(guides), curve,
     axisText([[24, 10, '+20'], [24, 59, '0'], [24, 109, `${MINUS}20`]], 'end', 10),
     axisText([[32, 117, '20'], [120, 117, '100'], [161, 117, '200'], [214, 117, '500'], [254, 117, '1k'], [295, 117, '2k'], [348, 117, '5k'], [389, 117, '10k'], [424, 117, '20k']], 'middle', 10));
 
@@ -191,17 +202,26 @@ export function eqGraph({ ch, store, scales, fs, eqActive, selected, select }) {
       lastKey = k;
 
       const filters = channelFilters(c, graphEq, { eqActive: active, busy: busyOf });
-      // Честотите на точките: върху общата крива, която е и връх на нарисуваната линия
       const handleFreq = (key) => clamp(key === 'H' ? c.hpf.freq : c.eq.bands[key].freq, 20, 20000);
-      const freqs = keys.map(handleFreq);
+      const ownFilter = (key) => filters.find((q) => q.name === (key === 'H' ? 'hpf' : key));
       const toD = (pts) => `M${pts.map(([f, db]) => `${EX(f).toFixed(1)},${EY(curveDb(db)).toFixed(1)}`).join(' L')}`;
-      const d = toD(response(filters, fs, freqs));
+      // Собствената крива само там, където лентата променя нещо (плюс по една точка от двете
+      // страни, за да стига до нулата): равните ѝ части не оцветяват линията за 0 dB.
+      const ownD = (pts) => {
+        const bent = (i) => i >= 0 && i < pts.length && Math.abs(pts[i][1]) >= FLAT_DB;
+        const parts = [];
+        let cur = null;
+        pts.forEach((pt, i) => {
+          if (bent(i - 1) || bent(i) || bent(i + 1)) (cur ||= []).push(pt);
+          else if (cur) { parts.push(cur); cur = null; }
+        });
+        if (cur) parts.push(cur);
+        return parts.filter((part) => part.length > 1).map(toD).join(' ') || null;
+      };
+      const d = toD(response(filters, fs));
       setAttr(curve, 'd', d);
       setAttr(fill, 'd', `${d} L430,56 L28,56 Z`);
       box.classList.toggle('is-off', !c.hpf.on && !active);
-
-      const selF = sel && sel !== 'H' && active ? filters.find((q) => q.name === sel) : null;
-      setAttr(bandCurve, 'd', selF ? toD(single(selF, fs)) : null);
 
       for (const key of keys) {
         const node = nodes[key];
@@ -218,8 +238,25 @@ export function eqGraph({ ch, store, scales, fs, eqActive, selected, select }) {
             q: b.type === 'peak' ? scales.q.format(b.q) : '—',
           });
         }
+        // Собствената крива с честотата на точката като връх, за да лежи точката точно върху нея
+        const q = ownFilter(key);
+        const freqs = [...new Set([...FREQ_POINTS, f])].sort((a, b) => a - b);
+        const own = ownCurves[key];
+        setAttr(own, 'd', ownD(freqs.map((x) => [x, filterDb(q, x, fs)])));
+        own.classList.toggle('is-off', !on);
+        own.classList.toggle('is-selected', sel === key);
+        const shelf = key !== 'H' && c.eq.bands[key].type !== 'peak';
+        const y = EY(curveDb(shelf ? c.eq.bands[key].gain : filterDb(q, f, fs)));
+        const guide = guides[key];
+        if (guide) {
+          const x = EX(f);
+          setAttr(guide, 'd', shelf ? (key === 'Low' ? `M28,${y.toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`
+            : `M${x.toFixed(1)},${y.toFixed(1)} L430,${y.toFixed(1)}`) : null);
+          guide.classList.toggle('is-off', !on);
+          guide.classList.toggle('is-selected', sel === key);
+        }
         node.style.left = px(EX(f));
-        node.style.top = px(EY(curveDb(responseAt(filters, fs, f))));
+        node.style.top = px(y);
         node.classList.toggle('is-off', !on);
         node.classList.toggle('is-selected', sel === key);
         setAttr(node, 'aria-label', aria);

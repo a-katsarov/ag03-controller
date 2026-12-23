@@ -1,19 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3d3846"/>
-      <stop offset="1" stop-color="#241f31"/>
-    </linearGradient>
-  </defs>
-  <rect x="8" y="8" width="112" height="112" rx="22" fill="url(#bg)"/>
-  <g stroke="#5e5c64" stroke-width="6" stroke-linecap="round">
-    <line x1="36" y1="28" x2="36" y2="100"/>
-    <line x1="64" y1="28" x2="64" y2="100"/>
-    <line x1="92" y1="28" x2="92" y2="100"/>
-  </g>
-  <g fill="#c061cb" stroke="#f6f5f4" stroke-width="3">
-    <rect x="24" y="62" width="24" height="14" rx="4"/>
-    <rect x="52" y="38" width="24" height="14" rx="4"/>
-    <rect x="80" y="74" width="24" height="14" rx="4"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>
+ <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9f8f7"/><stop offset="1" stop-color="#d6d5d2"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8a7a4"/><stop offset="1" stop-color="#77767b"/></linearGradient>
+ <radialGradient id="knobd" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#6b6873"/><stop offset="1" stop-color="#1e1a29"/></radialGradient>
+ <radialGradient id="knobs" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#d4d3d0"/><stop offset="1" stop-color="#8e8d8a"/></radialGradient>
+ <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4c96"/><stop offset="1" stop-color="#2a2350"/></linearGradient>
+ <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#433c55"/><stop offset="1" stop-color="#1c1828"/></linearGradient>
+</defs><rect x="8" y="32" width="112" height="82" rx="16" fill="url(#edge)"/><rect x="8" y="24" width="112" height="82" rx="16" fill="url(#top)"/><clipPath id="cd"><rect x="17" y="33" width="60" height="64" rx="7"/></clipPath><rect x="17" y="33" width="60" height="64" rx="7" fill="url(#screen)"/><g clip-path="url(#cd)"><line x1="32.0" y1="33" x2="32.0" y2="97" stroke="#fff" stroke-opacity=".08" stroke-width="1"/><line x1="47.0" y1="33" x2="47.0" y2="97" stroke="#fff" stroke-opacity=".08" stroke-width="1"/><line x1="62.0" y1="33" x2="62.0" y2="97" stroke="#fff" stroke-opacity=".08" stroke-width="1"/><line x1="17" y1="68.2" x2="77" y2="68.2" stroke="#fff" stroke-opacity=".25" stroke-width="1"/><path d="M17.0,101.0 C21.8,97.0 24.2,66.1 29.0,65.0 S37.4,46.9 42.2,46.9 S50.0,67.1 55.4,68.2 S66.2,59.7 78.2,59.7 L78.2,68.2 L17.0,68.2 Z" fill="#4f8cff" fill-opacity=".45"/><path d="M17.0,101.0 C21.8,97.0 24.2,66.1 29.0,65.0 S37.4,46.9 42.2,46.9 S50.0,67.1 55.4,68.2 S66.2,59.7 78.2,59.7" fill="none" stroke="#7ee04a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="98" cy="53" rx="12" ry="12" fill="#000" opacity=".18"/><circle cx="98" cy="50" r="12" fill="url(#knobd)"/><line x1="98" y1="50" x2="103.6" y2="43.4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="84" y="78" width="28" height="6" rx="3" fill="#3d3846"/><rect x="96" y="73" width="11" height="16" rx="3" fill="#813d9c"/><rect x="100.5" y="73" width="2" height="16" fill="#fff" opacity=".7"/></svg>
