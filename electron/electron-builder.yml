@@ -1,7 +1,8 @@
 # Сглобяване на AppImage (x86_64). Пуска се през ../build-electron.sh, който задава
 # версията от ag03ctl/__init__.py и копира готовия файл в ../dist/.
 appId: io.github.ag03ctl
-productName: AG03 контролер
+# Само на латиница (виж коментара при desktop.entry.Name).
+productName: AG03 Controller
 artifactName: AG03_Controller-${version}-x86_64.${ext}
 directories:
   output: out
@@ -44,8 +45,10 @@ linux:
   description: "DSP settings for the Yamaha AG03/AG06 (1st generation): compressor, equalizer, HPF, effect."
   desktop:
     entry:
+      # Name е само на латиница, без Name[bg]: Gear Lever кръщава файла по Name на езика на
+      # системата, а AppImage runtime реже първите 6 байта от името за папката, в която се
+      # монтира. Срязана кирилска буква прави пътя невалиден UTF-8 и Electron не тръгва.
       Name: "AG03 Controller"
-      Name[bg]: "AG03 контролер"
       Comment: "DSP settings for the Yamaha AG03/AG06 (1st gen)"
       Comment[bg]: "DSP настройки на Yamaha AG03/AG06: компресор, еквалайзер, HPF, ефект"
       Actions: "Demo;"

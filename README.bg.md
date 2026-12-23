@@ -34,8 +34,8 @@
 
 ```sh
 ./build-electron.sh     # -> dist/AG03_Controller-<версия>-x86_64.AppImage
-./dist/AG03_Controller-0.3.0-x86_64.AppImage            # графичен интерфейс
-./dist/AG03_Controller-0.3.0-x86_64.AppImage show       # команден ред
+./dist/AG03_Controller-0.3.1-x86_64.AppImage            # графичен интерфейс
+./dist/AG03_Controller-0.3.1-x86_64.AppImage show       # команден ред
 ```
 
 В менюто я добавя Gear Lever (отворете AppImage файла с него). Файлът е около 126 MB, защото
@@ -93,8 +93,8 @@ ag03ctl serve                                 # сървър за интерфе
 Без свързан миксер програмата може да се разгледа със симулиран AG03:
 
 ```sh
-./dist/AG03_Controller-0.3.0-x86_64.AppImage --demo         # интерфейсът със симулиран миксер
-./dist/AG03_Controller-0.3.0-x86_64.AppImage --demo show    # всяка команда работи и с --demo
+./dist/AG03_Controller-0.3.1-x86_64.AppImage --demo         # интерфейсът със симулиран миксер
+./dist/AG03_Controller-0.3.1-x86_64.AppImage --demo show    # всяка команда работи и с --demo
 ag03ctl show --demo            # --demo може да е и след командата
 AG03CTL_DEMO=1 ag03ctl show    # същото чрез променлива на средата
 ```

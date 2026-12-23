@@ -1,7 +1,7 @@
 {
   "name": "ag03ctl",
-  "productName": "AG03 контролер",
-  "version": "0.3.0",
+  "productName": "AG03 Controller",
+  "version": "0.3.1",
   "description": "Контролер за Yamaha AG03/AG06 (1-во поколение): Electron интерфейс",
   "license": "GPL-3.0-or-later",
   "author": "ag03ctl",
